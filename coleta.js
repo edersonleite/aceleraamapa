@@ -14,7 +14,7 @@ async function coletarSUAP(ids){
       if(!/^\d{4}\/\d$/.test(t.periodo))throw Error('Não encontrei o período letivo da turma '+id);
       for(const tb of b.querySelectorAll('table')){const h=tb.rows[0]?[...tb.rows[0].cells].map(T):[],s=h.indexOf('Situação no Período');if(s<0)continue;for(const r of tb.rows){const m=T(r).match(/^\d+\s+(.+?) \((\d{8,})\)/);if(m)t.alunos.push([m[2],m[1],T(r.cells[s])])}}
       for(const tb of a.querySelectorAll('table')){const h=tb.rows[0]?[...tb.rows[0].cells].map(T):[],ch=h.findIndex(x=>x.startsWith('Carga Horária Ministrada')),co=h.indexOf('Componente'),pr=h.indexOf('Professores');if(ch<0)continue;
-        for(const r of tb.rows){const l=r.querySelector('a[href^="/edu/diario/"]');if(!l)continue;const d={id:+l.getAttribute('href').match(/\d+/)[0],turma:id,componente:T(r.cells[co]),ch:parseInt(T(r.cells[ch]))||0,profs:[...r.cells[pr].querySelectorAll('a')].map(T).filter(Boolean)};
+        for(const r of tb.rows){const l=r.querySelector('a[href^="/edu/diario/"]');if(!l)continue;const d={id:+l.getAttribute('href').match(/\d+/)[0],turma:id,componente:T(r.cells[co]),ch:parseInt(T(r.cells[ch]))||0,profs:[...r.cells[pr].querySelectorAll('a')].map(x=>T(x).replace(/\s*,\s*$/,'')).filter(Boolean)};
           if(!d.profs.length)d.profs=T(r.cells[pr]).split(/\s*,\s*/).filter(Boolean);out.diarios.push(d);if(d.ch>=100)fila.push(d)}}
       out.turmas.push(t)}
     let feitos=0;const total=fila.length;
