@@ -2,7 +2,7 @@ let S=[],DI=[],W={},META={},TS=[],aoVer=()=>{};
 const N={A:'Aprovado',P:'Prova final pendente',N:'Reprovado',F:'Reprovado por falta',C:'Cancelado'},C={A:'--good',P:'--wa',N:'--ser',F:'--crit',C:'--neu'};
 const $=i=>document.getElementById(i),E=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
 const nome=s=>s.toLowerCase().replace(/(^|\s)(\S)/g,(m,a,b)=>a+b.toUpperCase()).replace(/ (D[aeo]s?|E) /g,m=>m.toLowerCase());
-const fr=(v,a)=>100-100*v[3]/a,pc=x=>x.toFixed(0)+'%',wr=(v,a)=>v[4]=='A'&&(v[2]<70||fr(v,a)<80);
+const fr=(v,a)=>100-100*v[3]/a,pc=x=>x.toFixed(0)+'%';
 let tu='',open=null;const tn=t=>'Turma '+t;
 const okk=s=>!s.rep&&!s.pf;const tip=$('tip');let tab=0,op={2:null,3:null};
 function hov(e,t){const s=(x,y)=>{tip.textContent=t;tip.style.display='block';tip.style.left=Math.min(x+12,innerWidth-tip.offsetWidth-8)+'px';tip.style.top=Math.max(4,y-tip.offsetHeight-10)+'px'};e.addEventListener('pointermove',v=>s(v.clientX,v.clientY));e.addEventListener('pointerleave',()=>tip.style.display='none');e.addEventListener('focus',()=>{const r=e.getBoundingClientRect();s(r.left,r.top)});e.addEventListener('blur',()=>tip.style.display='none')}
@@ -30,12 +30,12 @@ const mi=P.indexOf(Math.min(...P));g.append(E2('circle',{cx:X(wk[mi]),cy:Y(P[mi]
 const cr=E2('line',{y1:14,y2:h-32,stroke:'var(--t2)',visibility:'hidden'});g.append(cr);
 wk.forEach((x,i)=>{const r=E2('rect',{x:X(x)-7,y:0,width:14,height:h-20,fill:'transparent',tabindex:0,'aria-label':'Semana de '+dt(x)+': '+pc(P[i])});r.style.outline='none';hov(r,pc(P[i])+' de presença\nSemana de '+dt(x));['pointerenter','focus'].forEach(v=>r.addEventListener(v,()=>{cr.setAttribute('x1',X(x));cr.setAttribute('x2',X(x));cr.setAttribute('visibility','visible')}));['pointerleave','blur'].forEach(v=>r.addEventListener(v,()=>cr.setAttribute('visibility','hidden')));g.append(r)});
 $('sem').replaceChildren(g,E('p','Semanas com poucas aulas oscilam mais.','sub'))}
-const O=['Reprovação','Prova final pendente','Atenção','Regular','Evasão','Matrícula cancelada'],nt=x=>x==null?'s/n':x,sa=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const O=['Reprovação','Prova final pendente','Regular','Evasão','Matrícula cancelada'],nt=x=>x==null?'s/n':x,sa=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 function draw(){const q=sa($('q').value).trim(),fs=$('fs').value,m=$('fm').value,B=S.filter(s=>!tu||s.t==tu),cols=[...new Set(DI.filter(d=>!tu||d[3]==tu).map(d=>d[1]))];
 const L=B.filter(s=>(!fs||s.sit==fs)&&(!q||(sa(s.n)+' '+s.m).includes(q))).sort((a,b)=>O.indexOf(a.sit)-O.indexOf(b.sit)||b.rep-a.rep||a.n.localeCompare(b.n));
 const h=E('tr');['Aluno',...(tu?[]:['Turma']),'Situação',...cols,'Freq. geral'].forEach(x=>h.append(E('th',x,x=='Situação'?'l2':'')));$('th').replaceChildren(h);$('ct').textContent=L.length+' de '+B.length+' alunos';$('tb').replaceChildren();
 L.forEach(s=>{const r=E('tr'),c=E('td'),b=E('button',nome(s.n));b.setAttribute('aria-expanded',open==s.m);b.onclick=()=>{open=open==s.m?null:s.m;draw()};c.append(b);r.append(c);if(!tu)r.append(E('td',s.t));const st=E('td',s.sit+(s.rep>1&&s.s=='P'?' ('+s.rep+')':''));st.style.textAlign='left';r.append(st);
-cols.forEach(n=>{const d=(DI.find(d=>d[1]==n&&s.d[d[0]])),v=d&&s.d[d[0]];if(!v)return r.append(E('td','–','no'));const x=m=='n'?nt(v[2]):pc(fr(v,d[2])),bad='NF'.includes(v[4]),w=wr(v,d[2]),p=v[4]=='P';r.append(E('td',(bad?'✕ ':p?'PF ':w?'! ':'')+x,bad?'bad':w||p?'warn':v[4]=='C'?'no':''))});r.append(E('td',s.fq==null?'–':pc(s.fq)));$('tb').append(r);
+cols.forEach(n=>{const d=(DI.find(d=>d[1]==n&&s.d[d[0]])),v=d&&s.d[d[0]];if(!v)return r.append(E('td','–','no'));const x=m=='n'?nt(v[2]):pc(fr(v,d[2])),bad='NF'.includes(v[4]),p=v[4]=='P';r.append(E('td',(bad?'✕ ':p?'PF ':'')+x,bad?'bad':p?'warn':v[4]=='C'?'no':''))});r.append(E('td',s.fq==null?'–':pc(s.fq)));$('tb').append(r);
 if(open==s.m){const z=E('tr',null,'det'),y=E('td');y.colSpan=cols.length+4;y.append(E('p','Matrícula '+s.m+'. '+tn(s.t)+'. '+(s.q?'Matriculado em '+META.atual+'.':'Sem matrícula ativa em '+META.atual+'.'),'sub'));const t=E('table'),th=E('tr');['Diário','1ª etapa','2ª etapa','Média final','Faltas','Justificadas','Frequência','Situação'].forEach(x=>th.append(E('th',x)));t.append(th);DI.forEach(d=>{const v=s.d[d[0]];if(!v)return;const o=E('tr');[d[1],nt(v[0]),nt(v[1]),nt(v[2]),v[3]+' de '+d[2],v[5],pc(fr(v,d[2])),N[v[4]]].forEach(x=>o.append(E('td',x)));t.append(o)});const hb=E('button','Ver histórico escolar','btn');hb.type='button';hb.style.cssText='all:revert;font:inherit;font-weight:600;margin:10px 0 6px;padding:7px 14px;cursor:pointer';hb.onclick=()=>{hsel=s.m;tab=4;tabs();hist();aoVer(hsel);scrollTo(0,0)};y.append(t,hb);z.append(y);$('tb').append(z)}})}
 const TB=['Visão geral','Por aluno','Por disciplina','Por professor','Histórico escolar'];
 function tabs(){$('tabs').replaceChildren(...TB.map((n,i)=>{const b=E('button',n);b.setAttribute('role','tab');b.setAttribute('aria-selected',i==tab);b.onclick=()=>{tab=i;tabs();$('tabs').children[i].focus();if(i==4)aoVer(hsel)};return b}));[0,1,2,3,4].forEach(i=>$('v'+i).hidden=i!=tab);$('k').hidden=tab!=0}
@@ -66,7 +66,7 @@ function all(){tabs();top_();draw();groups();hist()}
 
 function carregar(d){S=d.S;DI=d.DI;W=d.W;META=d.META;TS=Object.keys(META.registros).sort((a,b)=>a-b);tu=TS.length==1?TS[0]:'';open=null;tab=0;op={2:null,3:null};hsel=null;
 S.forEach(s=>{const v=DI.filter(d=>s.d[d[0]]).map(d=>[s.d[d[0]],d[2]]);s.rep=v.filter(x=>'NF'.includes(x[0][4])).length;s.pf=v.filter(x=>x[0][4]=='P').length;
-s.sit=s.s=='E'?'Evasão':s.s=='C'?'Matrícula cancelada':s.rep?'Reprovação':s.pf?'Prova final pendente':v.some(x=>wr(...x))?'Atenção':'Regular';
+s.sit=s.s=='E'?'Evasão':s.s=='C'?'Matrícula cancelada':s.rep?'Reprovação':s.pf?'Prova final pendente':'Regular';
 s.f=v.reduce((a,x)=>a+x[0][3],0);s.t2=v.reduce((a,x)=>a+x[1],0);s.fq=s.t2?100-100*s.f/s.t2:null});
 all()}
 // Retrato só com totais: sem nomes, matrículas ou linhas de aluno.
