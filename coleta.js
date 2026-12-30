@@ -33,7 +33,8 @@ async function coletarSUAP(ids){
     window.__coleta=out;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'}));a.download='coleta-suap-'+out.em.slice(0,10)+'.json';a.click();diz('Pronto. Arquivo baixado: '+a.download+'. Volte ao painel e escolha esse arquivo.');return out;
   }catch(e){diz('Não terminou: '+e.message)}finally{window.__coletando=false}
 }
-const CURTO={'TSUB.1119':'Governança','TSUB.1120':'Hospitalidade','TSUB.1121':'Informática','TSUB.1122':'Empreendedorismo','TSUB.1123':'Francês','TSUB.1124':'Front Office','TSUB.1125':'Libras','TSUB.1126':'Legislação','TSUB.1127':'Operações A&B','TSUB.1128':'Inglês','TSUB.1129':'Projeto Integrador'};
+const CURTO={'TSUB.1119':'Governança','TSUB.1120':'Hospitalidade','TSUB.1121':'Informática','TSUB.1122':'Empreendedorismo','TSUB.1123':'Francês','TSUB.1124':'Front Office','TSUB.1125':'Libras','TSUB.1126':'Legislação','TSUB.1127':'Operações A&B','TSUB.1128':'Inglês','TSUB.1129':'Projeto Integrador',
+'TSUB.1130':'Introdução','TSUB.1131':'Bioquímica','TSUB.1132':'Conservação','TSUB.1133':'Segurança dos Alimentos','TSUB.1134':'Boas Práticas','TSUB.1136':'Técnicas I','TSUB.1137':'Controle da Qualidade','TSUB.1138':'Análise Sensorial','TSUB.1139':'Massas e Biscoitos','TSUB.1141':'Informática','TSUB.1142':'Matemática','TSUB.1143':'Segurança no Trabalho','TSUB.1144':'Português','TSUB.1145':'Técnicas II'};
 // Transforma a coleta nos dados do painel. mapa = {id da turma no SUAP: número da turma}
 function converter(c,mapa){
   if(c?.versao!==1||!c.turmas?.length||!c.diarios)throw Error('Este arquivo não é uma coleta do SUAP.');
@@ -48,11 +49,13 @@ function converter(c,mapa){
   const atual=ts.at(-1).periodo;
   const sit=x=>/^Aprov/.test(x)?'A':/Falta/i.test(x)?'F':/^Reprov/.test(x)?'N':/Cancel|Tranc|Transf|Evas/.test(x)?'C':/Prova Final|Cursando|Pendente/i.test(x)?'P':null;
   const W={},DI=[];
-  for(const d of ok){const m=comp(d.componente),t=String(mapa[d.turma]),aulas=d.aulas.reduce((a,x)=>a+x[1],0);DI.push([d.id,CURTO[m[1]]||m[2].split(' ').slice(0,2).join(' '),aulas,t,d.profs,m[1],m[2],+m[3],pt[d.turma]]);
+  for(const d of ok){const m=comp(d.componente),t=String(mapa[d.turma]),aulas=d.aulas.reduce((a,x)=>a+x[1],0);DI.push([d.id,CURTO[m[1]]||m[2],aulas,t,d.profs,m[1],m[2],+m[3],pt[d.turma]]);
     for(const a in d.notas){const v=d.notas[a],s=sit(v[3]);if(!s)throw Error('Situação não reconhecida no diário '+d.id+': '+v[3]);let j=0;(d.faltas[a]||[]).forEach((f,i)=>{if(!f)return;if(f[1])j+=f[0];if(s!=='C'){const k=new Date(d.aulas[i][0]+'T00:00:00Z');k.setUTCDate(k.getUTCDate()-(k.getUTCDay()+6)%7);const w=k.toISOString().slice(0,10),o=(W[t]=W[t]||{})[w]=W[t][w]||[0,0];o[0]+=d.aulas[i][1];o[1]+=f[0]}});al[a].d[d.id]=[v[0],v[1],v[2],d.total[a]||0,s,j]}}
   DI.sort((a,b)=>a[3]-b[3]||a[8].localeCompare(b[8])||a[5].localeCompare(b[5]));
-  const S=Object.values(al).map(({st,...a})=>({...a,s:st.some(x=>/Evas/.test(x[1]))?'E':st.some(x=>/Cancel|Tranc|Transf/.test(x[1]))?'C':'P',q:+st.some(x=>x[0]===atual&&/^Matric/.test(x[1]))}));
+  // Quem só cursa disciplinas em andamento ainda não tem resultado e fica fora dos números.
+  const sem=Object.values(al).filter(a=>!Object.keys(a.d).length).length;
+  const S=Object.values(al).filter(a=>Object.keys(a.d).length).map(({st,...a})=>({...a,s:st.some(x=>/Evas/.test(x[1]))?'E':st.some(x=>/Cancel|Tranc|Transf/.test(x[1]))?'C':'P',q:+st.some(x=>x[0]===atual&&/^Matric/.test(x[1]))}));
   const reg={};for(const t of ts)(reg[mapa[t.id]]=reg[mapa[t.id]]||[]).push(t.id);for(const n in reg)W[n]=W[n]||{};
   const cu=(ts[0].curso.match(/(?:Curso )?(Técnico .+?)(?: \(|$)/)||[])[1]||ts[0].curso;
-  return{S,DI,W,META:{curso:cu.replace(' de Nível Médio','').replace(/ na Forma (\w+)/,(m,a)=>', '+a.toLowerCase()),turno:ts[0].turno,matriz:ts[0].matriz.split(' - ')[0],atual,registros:reg,data:new Date(c.em).toLocaleDateString('pt-BR',{timeZone:'America/Belem'}),fora:[...new Set(c.diarios.filter(d=>d.ch<100).map(d=>{const m=comp(d.componente);return CURTO[m[1]]||m[2]}))]}};
+  return{S,DI,W,META:{sem,curso:cu.replace(' de Nível Médio','').replace(/ (?:na|-) Forma (\w+)/,(m,a)=>', '+a.toLowerCase()),turno:ts[0].turno,matriz:ts[0].matriz.split(' - ')[0],atual,registros:reg,data:new Date(c.em).toLocaleDateString('pt-BR',{timeZone:'America/Belem'}),fora:[...new Set(c.diarios.filter(d=>d.ch<100).map(d=>{const m=comp(d.componente);return CURTO[m[1]]||m[2]}))]}};
 }

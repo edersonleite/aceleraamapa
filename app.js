@@ -1,10 +1,10 @@
-const mostra=(i,v)=>$(i).hidden=!v,CURSO='hospedagem';let sb,papel=null,eu='',mapa={},pronto=null;
+const mostra=(i,v)=>$(i).hidden=!v;let sb,papel=null,eu='',mapas={},pronto=null,paineis=[],curso='';
 const diz=(i,t,er)=>{$(i).textContent=t;$(i).classList.toggle('er',!!er)};
 const hora=x=>x?new Date(x).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'nunca';
 async function rpc(f,a){const{data,error}=await sb.rpc(f,a);if(error)throw Error(error.message);return data}
 async function tab_(q){const{data,error}=await q;if(error)throw Error(error.message);return data}
-function telaLogin(m,er){for(const i of['topo','painel','vazio','adm'])mostra(i,0);mostra('login',1);mostra('f1',1);mostra('f2',0);papel=null;S=[];DI=[];W={};diz('msg',m||'',er);
-  for(const i of['k','eva','efi','rep','sem','res','tb','th','t2','t3','docs','hs','fixo','tt','ta','tlg','prev'])$(i).replaceChildren();$('co').value=''}
+function telaLogin(m,er){for(const i of['topo','painel','vazio','adm'])mostra(i,0);mostra('login',1);mostra('f1',1);mostra('f2',0);papel=null;paineis=[];pronto=null;S=[];DI=[];W={};diz('msg',m||'',er);
+  for(const i of['k','eva','efi','rep','sem','res','tb','th','t2','t3','docs','hs','fixo','tt','ta','tlg','prev','cur','tcs'])$(i).replaceChildren();$('co').value=''}
 $('f1').onsubmit=async e=>{e.preventDefault();const em=$('em').value.trim().toLowerCase();$('b1').disabled=true;diz('msg','Enviando código...');
   const{error}=await sb.auth.signInWithOtp({email:em,options:{shouldCreateUser:true}});$('b1').disabled=false;
   if(error){const c=error.code||'',m=error.message||'';diz('msg',/rate/.test(c)||error.status===429?'Muitos pedidos de código. Espere um minuto e tente de novo.':/Database error|nao autorizado/i.test(m)?'Este e-mail não tem acesso. Use seu e-mail @ifap.edu.br ou peça liberação ao administrador.':'Não foi possível enviar o código. Tente de novo em alguns minutos.',1);console.warn(c||m);return}
@@ -19,25 +19,33 @@ async function abrir(){
     await verPainel()}
   catch(e){console.warn(e);telaLogin('Não foi possível abrir o painel. Tente de novo.',1)}}
 async function verPainel(){mostra('adm',0);$('ir').textContent='Administração';const tudo=papel!=='totais';
-  const r=(await tab_(sb.from(tudo?'painel_completo':'painel_totais').select('dados,atualizado_em').eq('curso',CURSO)))[0];
+  paineis=await tab_(sb.from(tudo?'painel_completo':'painel_totais').select('curso,dados').order('curso'));desCurso()}
+function desCurso(){const tudo=papel!=='totais',r=paineis.find(p=>p.curso===curso)||paineis[0];
   mostra('painel',!!r);mostra('vazio',!r);if(!r){$('vaziotx').textContent=papel==='admin'?'Abra Administração e atualize os dados pelo SUAP.':'O administrador ainda não carregou os dados.';return}
+  curso=r.curso;mostra('cur',paineis.length>1);$('cur').replaceChildren(...paineis.map(p=>{const b=E('button',p.curso);b.type='button';b.setAttribute('aria-pressed',p.curso===curso);b.onclick=()=>{curso=p.curso;desCurso();$('cur').querySelector('[aria-pressed=true]').focus()};return b}));
   mostra('vivo',tudo);mostra('fixo',!tudo);if(tudo)carregar(r.dados);else fixo(r.dados);const M=r.dados.META;$('tit').textContent=M.curso;$('det').textContent=M.turno+'. Dados do SUAP em '+M.data+(tudo?'.':', sem identificação de alunos.');$('rod').textContent='Acelera Amapá, IFAP. Dados do SUAP em '+M.data+'.'}
-function fixo(o){let t='todas',v=0;const NV=['Visão geral','Por disciplina','Por professor'],ks=Object.keys(o.vis),F=$('fixo');
+function fixo(o){const NV=['Visão geral','Por disciplina','Por professor'],ks=Object.keys(o.vis).sort((a,b)=>(b==='todas')-(a==='todas')||a-b),F=$('fixo');let t=ks[0],v=0;
   const des=()=>{const r=o.vis[t],sg=E('div',null,'seg'),tb=E('div',null,'tabs'),c=E('div');ks.forEach(k=>{const b=E('button',k==='todas'?(ks.length===3?'As duas turmas':'Todas as turmas'):'Turma '+k);b.setAttribute('aria-pressed',k===t);b.onclick=()=>{t=k;des()};sg.append(b)});NV.forEach((n,i)=>{const b=E('button',n);b.setAttribute('aria-selected',i===v);b.onclick=()=>{v=i;des()};tb.append(b)});
     if(v===0){c.innerHTML='<div class="k"></div><div></div>';c.children[0].innerHTML=r.k;c.children[1].innerHTML=r.v0}else{const s=E('section',null,'card'),w=E('div',null,'tw'),q=E('table');q.innerHTML=v===1?r.t2:r.t3;w.append(q);s.append(E('h2',NV[v]),w);c.append(s)}
-    F.replaceChildren(sg,E('p',new DOMParser().parseFromString(r.tx,'text/html').body.textContent,'sub'),tb,c)};des()}
+    sg.hidden=ks.length<2;F.replaceChildren(sg,E('p',new DOMParser().parseFromString(r.tx,'text/html').body.textContent,'sub'),tb,c)};des()}
 $('ir').onclick=()=>$('adm').hidden?verAdm().catch(e=>alert(e.message)):verPainel();
 const linha=(T,cs,th)=>{const r=E('tr');cs.forEach(c=>{const d=E(th?'th':'td');d.append(c);r.append(d)});T.append(r)};
 async function verAdm(){mostra('painel',0);mostra('vazio',0);mostra('adm',1);$('ir').textContent='Ver painel';$('prev').replaceChildren();$('arq').value='';pronto=null;diz('msga','');
-  const u=(await tab_(sb.from('painel_completo').select('atualizado_em,por').eq('curso',CURSO)))[0];$('ult').textContent=u?'Última atualização: '+hora(u.atualizado_em)+', por '+u.por+'.':'Os dados ainda não foram carregados.';
+  const u=(await tab_(sb.from('painel_completo').select('curso,atualizado_em,por').order('curso')));$('ult').textContent=u.length?'Última atualização: '+u.map(x=>x.curso+' em '+hora(x.atualizado_em)+', por '+x.por).join('; ')+'.':'Os dados ainda não foram carregados.';
   await Promise.all([verTurmas(),verAcessos(),verLog()])}
-async function verTurmas(){const L=await tab_(sb.from('turmas').select('*').order('turma').order('id_suap'));mapa=Object.fromEntries(L.map(t=>[t.id_suap,t.turma]));const T=$('tt');T.replaceChildren();linha(T,['Registro no SUAP','Turma',''],1);
-  L.forEach(t=>{const a=E('a',String(t.id_suap));a.href='https://suap.ifap.edu.br/edu/turma/'+t.id_suap+'/';a.target='_blank';a.rel='noopener noreferrer';const b=E('button','Remover','btn b2');b.onclick=async()=>{b.disabled=true;await rpc('salvar_turma',{i:t.id_suap,t:t.turma,remover:true});verTurmas()};linha(T,[a,'Turma '+t.turma,b])});
+async function verTurmas(){const L=await tab_(sb.from('turmas').select('*').order('curso').order('turma').order('id_suap'));mapas={};L.forEach(t=>(mapas[t.curso]=mapas[t.curso]||{})[t.id_suap]=t.turma);$('tcs').replaceChildren(...Object.keys(mapas).map(c=>{const o=E('option');o.value=c;return o}));const T=$('tt');T.replaceChildren();linha(T,['Curso','Registro no SUAP','Turma',''],1);
+  L.forEach(t=>{const a=E('a',String(t.id_suap));a.href='https://suap.ifap.edu.br/edu/turma/'+t.id_suap+'/';a.target='_blank';a.rel='noopener noreferrer';const b=E('button','Remover','btn b2');b.onclick=async()=>{b.disabled=true;await rpc('salvar_turma',{c:t.curso,i:t.id_suap,t:t.turma,remover:true});verTurmas()};linha(T,[t.curso,a,'Turma '+t.turma,b])});
   $('fav').href='javascript:'+encodeURIComponent('('+coletarSUAP+')('+JSON.stringify(L.map(t=>t.id_suap))+');void 0')}
 $('fav').onclick=e=>{e.preventDefault();diz('msga','Arraste este botão para a barra de favoritos. Ele funciona dentro do SUAP.')};
-$('ft').onsubmit=async e=>{e.preventDefault();const m=$('tl').value.match(/(?:turma\/)?(\d+)\/?\s*$/);if(!m)return diz('msga','Não reconheci esse link de turma.',1);await rpc('salvar_turma',{i:+m[1],t:+$('tn').value,remover:false});$('tl').value='';diz('msga','Turma incluída. Arraste o botão Coletar SUAP de novo para a barra de favoritos.');verTurmas()};
-$('arq').onchange=async()=>{pronto=null;$('prev').replaceChildren();const f=$('arq').files[0];if(!f)return;try{const d=converter(JSON.parse(await f.text()),mapa);carregar(d);pronto={d,t:retrato()};
-    const p=E('p',d.S.length+' alunos, '+d.DI.length+' diários com 100% da carga horária, dados de '+d.META.data+'.'),b=E('button','Salvar no painel','btn');b.onclick=async()=>{b.disabled=true;try{await rpc('salvar_painel',{c:CURSO,completo:pronto.d,totais:pronto.t});diz('msga','Dados atualizados. Apague o arquivo baixado, porque ele tem dados de alunos.');$('prev').replaceChildren();verLog()}catch(e){b.disabled=false;diz('msga','Não foi possível salvar: '+e.message,1)}};$('prev').append(p,b);diz('msga','Confira os números antes de salvar.')}
+$('ft').onsubmit=async e=>{e.preventDefault();const m=$('tl').value.match(/(?:turma\/)?(\d+)\/?\s*$/);if(!m)return diz('msga','Não reconheci esse link de turma.',1);await rpc('salvar_turma',{c:$('tc').value.trim(),i:+m[1],t:+$('tn').value,remover:false});$('tl').value='';diz('msga','Turma incluída. Arraste o botão Coletar SUAP de novo para a barra de favoritos.');verTurmas()};
+// Separa a coleta por curso e confere se o arquivo tem todas as turmas da lista.
+function porCurso(c){if(c?.versao!==1||!c.turmas?.length||!c.diarios)throw Error('Este arquivo não é uma coleta do SUAP.');
+  const lista=Object.values(mapas).flatMap(m=>Object.keys(m).map(Number)),tem=c.turmas.map(t=>t.id),falta=lista.filter(i=>!tem.includes(i)),sobra=tem.filter(i=>!lista.includes(i));
+  if(falta.length||sobra.length)throw Error('O arquivo não corresponde à lista de turmas ('+[...falta,...sobra].join(', ')+'). Arraste o botão Coletar SUAP de novo e repita a coleta.');
+  return Object.entries(mapas).map(([nome,m])=>{const e=x=>m[x]!==undefined;try{const d=converter({...c,turmas:c.turmas.filter(t=>e(t.id)),diarios:c.diarios.filter(x=>e(x.turma))},m);carregar(d);return{nome,d,t:retrato()}}catch(x){return{nome,erro:x.message}}})}
+$('arq').onchange=async()=>{pronto=null;$('prev').replaceChildren();const f=$('arq').files[0];if(!f)return;try{const R=porCurso(JSON.parse(await f.text()));pronto=R.filter(x=>!x.erro);
+    const u=E('ul');R.forEach(x=>u.append(E('li',x.nome+': '+(x.erro?'não será atualizado. '+x.erro:x.d.S.length+' alunos, '+x.d.DI.length+' diários com 100% da carga horária, dados de '+x.d.META.data+'.'))));$('prev').append(u);if(!pronto.length)return diz('msga','Nenhum curso pode ser atualizado com este arquivo.',1);
+    const b=E('button','Salvar no painel','btn');b.onclick=async()=>{b.disabled=true;const P=pronto;let n=0;try{for(const x of P){await rpc('salvar_painel',{c:x.nome,completo:x.d,totais:x.t});n++}diz('msga','Dados atualizados. Apague o arquivo baixado, porque ele tem dados de alunos.');$('prev').replaceChildren();verLog()}catch(e){b.disabled=false;diz('msga','Não foi possível salvar '+P[n].nome+(n?' (salvos: '+P.slice(0,n).map(x=>x.nome).join(', ')+')':'')+': '+e.message,1)}};$('prev').append(b);diz('msga','Confira os números antes de salvar.')}
   catch(e){diz('msga',e instanceof SyntaxError?'Este arquivo não é uma coleta do SUAP.':e.message,1)}};
 const NP={totais:'Só totais',completo:'Tudo, com nomes',admin:'Administrador'};let LA=[],LL=[];
 const passa=(e,f)=>!f||e.endsWith(f);
